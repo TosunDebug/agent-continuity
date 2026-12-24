@@ -18,7 +18,7 @@ jobs:
     env:
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
       PYTHONDONTWRITEBYTECODE: "1"
-      PIP_CONFIG_FILE: ${{ runner.os == 'Windows' && 'NUL' || '/dev/null' }}
+      PIP_CONFIG_FILE: ${{ matrix.os == 'windows-latest' && 'NUL' || '/dev/null' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
