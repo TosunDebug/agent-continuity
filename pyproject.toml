@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tosundebug-agent-continuity"
+version = "0.1.0a1"
+description = "A local SQLite coordination core with cooperative leases, fencing, and metadata checkpoints."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "TosunDebug"}]
+dependencies = []
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development",
+]
+
+[project.urls]
+Repository = "https://github.com/TosunDebug/agent-continuity"
+Issues = "https://github.com/TosunDebug/agent-continuity/issues"
+
+[project.scripts]
+agent-continuity = "agent_continuity.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["agent_continuity*"]

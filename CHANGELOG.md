@@ -1,0 +1,7 @@
+# Changelog
+
+## 0.1.0a1 / v0.1.0-alpha.1
+
+Initial alpha coordination core: one local SQLite authority, bounded task declarations, finite leases, cooperative fencing generations, revision/instruction checks, retained checkpoint metadata, read-only status/event/export operations and historical idempotency receipts.
+
+Canonical path/file identity/schema checks fail closed. The runtime has no third-party dependencies. Same-file-identity snapshot overwrite and filesystem rollback are unsupported restore boundaries. Public hosted support and package-registry availability must be established by the actual release, not inferred from this source.

@@ -1,0 +1,8 @@
+{
+  "actor": "worker-one",
+  "request_id": "claim-example",
+  "task_id": "example",
+  "instruction_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "expected_revision": 0,
+  "ttl_ms": 30000
+}

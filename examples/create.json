@@ -1,0 +1,13 @@
+{
+  "actor": "worker-one",
+  "request_id": "create-example",
+  "task_id": "example",
+  "instruction_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "title": "Review declared work",
+  "scope": [
+    "src/example.py"
+  ],
+  "acceptance": [
+    "Independent review recorded"
+  ]
+}
