@@ -1,10 +1,36 @@
 # AgentContinuity
 
+[![CI](https://github.com/TosunDebug/agent-continuity/actions/workflows/ci.yml/badge.svg)](https://github.com/TosunDebug/agent-continuity/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Birinin elinde olan görevi aynı protokolü kullanan ikinci bir sürecin almasını engelleyin. [İlk kullanım adımlarından](#kurulum-ve-ilk-kullanım) sonra, 30 saniyelik örnek kira süresi içinde:
+
+```text
+# Kira worker-one üzerinde. claim-worker-two.json, examples/claim.json dosyasının şu değerlerle kopyasıdır:
+# "actor": "worker-two", "request_id": "claim-3", "expected_revision": 1
+$ agent-continuity --store ./example-ledger claim --input claim-worker-two.json
+{"code":"LEASE_ACTIVE","message":"The task already has an active lease.","ok":false,"schema_version":1}
+```
+
 **Tek makinede birlikte çalışan süreçler için alfa koordinasyon çekirdeği.** Görevleri, süreli sahipliği, nesil tabanlı yazma kontrolünü, değiştirilmeyen kontrol noktası beyanlarını ve tekrar isteği kayıtlarını tek SQLite veritabanında tutar.
 
 Python dağıtım adı **tosundebug-agent-continuity**, sürüm **0.1.0a1**, GitHub etiketi **v0.1.0-alpha.1**. Uygulama Python 3.12 veya üstünü gerektirir. Üçüncü taraf çalışma zamanı bağımlılığı yoktur.
 
 [İngilizce kullanım örnekleri](README.md) · [API/CLI sözleşmesi](docs/contract.md) · [Depolama sınırları](docs/storage.md)
+
+## Kurulum ve ilk kullanım
+
+Paket PyPI'de yok ve GitHub sürümüne wheel eklenmedi. Etiketli kaynağı pip ve Git ile kurun (sanal ortam önerilir). Klon yalnız örnek JSON dosyaları için gerekir.
+
+~~~sh
+python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.1"
+git clone --depth 1 --branch v0.1.0-alpha.1 https://github.com/TosunDebug/agent-continuity.git
+cd agent-continuity
+agent-continuity --version
+agent-continuity --store ./example-ledger init
+agent-continuity --store ./example-ledger create --input examples/create.json
+agent-continuity --store ./example-ledger claim --input examples/claim.json
+agent-continuity --store ./example-ledger status
+~~~
 
 ## Davranış
 
