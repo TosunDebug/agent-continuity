@@ -1,5 +1,16 @@
 # AgentContinuity
 
+[![CI](https://github.com/TosunDebug/agent-continuity/actions/workflows/ci.yml/badge.svg)](https://github.com/TosunDebug/agent-continuity/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Stop a second cooperating worker from taking a task that another one already holds. After [the first-use steps](#installation-and-first-use), within the 30-second example lease:
+
+```text
+# worker-one holds the lease. claim-worker-two.json is examples/claim.json with
+# "actor": "worker-two", "request_id": "claim-3", "expected_revision": 1
+$ agent-continuity --store ./example-ledger claim --input claim-worker-two.json
+{"code":"LEASE_ACTIVE","message":"The task already has an active lease.","ok":false,"schema_version":1}
+```
+
 **Alpha coordination core for cooperating processes on one machine.** AgentContinuity records tasks, finite leases, fencing generations, immutable checkpoint declarations and retry receipts in one canonical SQLite database. It does not run agents or control their files.
 
 Distribution: **tosundebug-agent-continuity 0.1.0a1**. Release tag: **v0.1.0-alpha.1**. Python 3.12 or newer is required by the implementation. There are no third-party runtime dependencies.
@@ -16,10 +27,12 @@ Replaying the same actor/request key and identical payload returns a **historica
 
 ## Installation and first use
 
-The alpha can be installed from its reviewed wheel or source archive:
+The package is not on PyPI, and the GitHub release has no wheel attached. Install the tagged source with pip and Git (a virtual environment is recommended):
 
 ~~~sh
-python -m pip install ./tosundebug_agent_continuity-0.1.0a1-py3-none-any.whl
+python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.1"
+git clone --depth 1 --branch v0.1.0-alpha.1 https://github.com/TosunDebug/agent-continuity.git
+cd agent-continuity
 agent-continuity --version
 agent-continuity --store ./example-ledger init
 agent-continuity --store ./example-ledger create --input examples/create.json
@@ -27,7 +40,7 @@ agent-continuity --store ./example-ledger claim --input examples/claim.json
 agent-continuity --store ./example-ledger status
 ~~~
 
-Run these commands from the unpacked source directory to use the example JSON files. The example digest is a placeholder declaration; replace it with the instruction version your cooperating callers agree to acknowledge. The tool does not calculate or verify that digest against a file.
+The clone is only needed for the example JSON files. The example digest is a placeholder declaration; replace it with the instruction version your cooperating callers agree to acknowledge. The tool does not calculate or verify that digest against a file.
 
 The store directory must not already exist when init runs. Subsequent operations open only an existing store. Input files are explicit UTF-8 JSON. Use --input - for standard input. Operations return one UTF-8 JSON document on stdout; --json is accepted but already the default. Help and version are the documented text exceptions.
 
