@@ -10,6 +10,47 @@ from tests.support import DIGEST, StoreCase, request, sha
 
 
 class CoreTests(StoreCase):
+    def test_handoff_preserves_checkpoint_and_immediately_fences_previous_owner(self):
+        first = self.claim()
+        old_token = first["data"]["token"]
+        declaration = {"checkpoint_id": "cp-handoff", "summary": "Fixture verified", "next_action": "Inspect tests"}
+        self.ledger.execute("checkpoint", request("progress", token=old_token, expected_revision=1,
+                                                  checkpoint=declaration))
+        command = request("handoff", token=old_token, expected_revision=2, ttl_ms=20_000,
+                          next_owner="worker-two", observed_checkpoint="cp-handoff")
+        result = self.ledger.execute("handoff", command)
+        task, token = result["data"]["task"], result["data"]["token"]
+        self.assertTrue(result["current_lease_validated"])
+        self.assertEqual(("worker-two", 2, 3, "in_progress", "cp-handoff", self.now + 20_000),
+                         (task["owner"], task["generation"], task["revision"], task["state"],
+                          task["checkpoint_id"], task["expires_ms"]))
+        self.assertEqual(("worker-two", 2), (token["owner"], token["generation"]))
+        exported = self.ledger.execute("export", {"task_id": "task"})["data"]
+        self.assertEqual(exported["checkpoint"]["declaration"], declaration)
+        events = self.ledger.execute("events", {"task_id": "task"})["data"]["events"]
+        self.assertEqual(["create", "claim", "checkpoint", "handoff"], [event["operation"] for event in events])
+        self.assertEqual(("owner", "worker-two"), (events[-1]["before_owner"], events[-1]["after"]["owner"]))
+        self.error("STALE_TOKEN", "heartbeat", request("old", token=old_token, expected_revision=3, ttl_ms=10_000))
+        self.error("LEASE_ACTIVE", "claim", request("third", actor="third", expected_revision=3, ttl_ms=10_000))
+        self.ledger.execute("heartbeat", request("new", actor="worker-two", token=token,
+                                                 expected_revision=3, ttl_ms=10_000))
+        replay = self.ledger.execute("handoff", command)
+        self.assertEqual("REPLAYED", replay["code"])
+        self.assertFalse(replay["current_lease_validated"])
+        self.assertEqual(4, self.task()["revision"])
+
+    def test_handoff_rejects_wrong_owner_revision_checkpoint_and_expiry(self):
+        owned = self.claim(ttl_ms=1_000)
+        command = request("handoff", token=owned["data"]["token"], expected_revision=1,
+                          ttl_ms=10_000, next_owner="worker-two", observed_checkpoint=None)
+        self.error("INVALID_INPUT", "handoff", {**command, "next_owner": "owner"})
+        self.error("OWNER_MISMATCH", "handoff", {**command, "actor": "worker-three"})
+        self.error("REVISION_CONFLICT", "handoff", {**command, "expected_revision": 0})
+        self.error("CHECKPOINT_CHANGED", "handoff", {**command, "observed_checkpoint": "old"})
+        self.now += 1_000
+        self.error("LEASE_EXPIRED", "handoff", command)
+        self.assertEqual("owner", self.task()["owner"])
+
     def test_status_lease_filter_uses_one_clock_before_pagination(self):
         for name in ("a", "b", "c", "d"):
             self.ledger.execute("create", request("create-" + name, task_id=name, title=name))

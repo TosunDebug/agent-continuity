@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0a3 / v0.1.0-alpha.3
+
+- Hand an active task to a named owner in one transaction. The recipient gets a new generation and the task retains its latest declared checkpoint. The previous owner's token is fenced immediately.
+
 ## 0.1.0a2 / v0.1.0-alpha.2
 
 ### English
