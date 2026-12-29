@@ -22,6 +22,7 @@ Every mutation contains actor, request_id, task_id and instruction_digest. actor
 | checkpoint | expected_revision, token, checkpoint | None |
 | release | expected_revision, token | None |
 | reclaim | expected_revision, ttl_ms, reason, observed_checkpoint, preserve_work | None |
+| handoff | expected_revision, token, next_owner, ttl_ms, observed_checkpoint | None |
 
 title is at most 200 characters. scope is up to 128 unique relative POSIX-style metadata paths, each at most 256 characters; absolute paths, drive/colon syntax, backslashes, empty segments and dot/dot-dot segments are rejected. These paths are not resolved or opened. acceptance is up to 16 distinct strings of at most 512 characters. base_ref is at most 128 characters.
 
@@ -53,6 +54,8 @@ Lease validity is strict: now < expires_ms. Equality is expired. Expiry alone ch
 
 reclaim increments generation and revision and preserves business progress. Its event records the previous owner/generation and the supplied reason/acknowledgement. A heartbeat or checkpoint between observation and reclaim invalidates the earlier revision. There is no force takeover flag.
 
+handoff requires the current owner's unexpired token, instruction digest and expected revision. next_owner is a different actor identifier. observed_checkpoint must equal the latest checkpoint identifier, or null when no checkpoint exists. The new expiry is the transaction's observed time plus ttl_ms. Handoff advances generation and revision once, preserves the state and checkpoint, and records the before and after owners in the same commit. It returns the recipient's token. The old token becomes stale immediately. Recipient identity is a cooperating caller declaration. Share the result with the intended recipient through your existing local coordination channel.
+
 No operation accepts an actor-supplied clock. The transaction samples UTC milliseconds after BEGIN IMMEDIATE acquires the writer slot. A successful new mutation advances the successful-commit watermark to that sample. The stored committed_at_ms field denotes this accepted operation sample, not a hardware measurement of the exact disk-commit completion instant.
 
 ## Idempotency and result meaning
@@ -61,7 +64,7 @@ The receipt key is (actor, request_id). Its fingerprint binds the exact validate
 
 An identical retry returns the original data with code REPLAYED, historical_receipt true and current_lease_validated false. This remains true if the old token is now revoked, expired or belongs to a previous generation. The response clock describes the current read, while data remains the historical receipt.
 
-A new successful claim/reclaim/heartbeat/checkpoint reports current_lease_validated true for the transaction's accepted lease. This never guarantees future external work. create/release/read/replay report false. A replay is not authorization to act; read current status and follow the token/revision/expiry protocol for a new mutation.
+A new successful claim/reclaim/handoff/heartbeat/checkpoint reports current_lease_validated true for the transaction's accepted lease. This never guarantees future external work. create/release/read/replay report false. A replay is not authorization to act; read current status and follow the token/revision/expiry protocol for a new mutation.
 
 New mutations are rejected with CLOCK_ROLLBACK when the sampled clock is behind the commit watermark. An identical historical replay is allowed before that clock gate and reports clock_unknown; a conflicting retry remains IDEMPOTENCY_CONFLICT. Read-only status, events, export and replay never advance the watermark.
 

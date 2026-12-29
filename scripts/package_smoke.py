@@ -19,7 +19,7 @@ from agent_continuity import Ledger, initialize_store
 module=Path(agent_continuity.__file__).resolve()
 assert module.is_relative_to(Path(sys.prefix).resolve()), "checkout import"
 meta=importlib.metadata.metadata("tosundebug-agent-continuity")
-assert meta["Name"]=="tosundebug-agent-continuity" and meta["Version"]=="0.1.0a2"
+assert meta["Name"]=="tosundebug-agent-continuity" and meta["Version"]=="0.1.0a3"
 assert not meta.get_all("Requires-Dist"), "unexpected runtime dependency"
 expected=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 import hashlib
@@ -36,8 +36,12 @@ owned=ledger.execute("claim",{**common,"request_id":"claim","expected_revision":
 cp={"checkpoint_id":"cp","summary":"Declared consumer checkpoint","next_action":"Review"}
 ledger.execute("checkpoint",{**common,"request_id":"cp","expected_revision":1,
                             "token":owned["data"]["token"],"checkpoint":cp})
-ledger.execute("release",{**common,"request_id":"release","expected_revision":2,
-                         "token":owned["data"]["token"]})
+transferred=ledger.execute("handoff",{**common,"request_id":"handoff","expected_revision":2,
+                                      "token":owned["data"]["token"],"next_owner":"api-recipient",
+                                      "observed_checkpoint":"cp","ttl_ms":30000})
+assert transferred["data"]["task"]["owner"]=="api-recipient"
+ledger.execute("release",{**common,"actor":"api-recipient","request_id":"release","expected_revision":3,
+                         "token":transferred["data"]["token"]})
 exported=ledger.execute("export",{"task_id":"api-task"})
 assert exported["data"]["checkpoint"]["declaration"]==cp
 assert exported["data"]["task"]["lease_state"]=="unowned"
@@ -145,9 +149,14 @@ def main():
                 exported = run(kind + "-export", [*prefix, "export", "--input", "-"], work,
                                payload={"task_id": "cli-task"}, cli=True)
                 assert exported["data"]["checkpoint"]["declaration"] == cp
+                handed = run(kind + "-handoff", [*prefix, "handoff", "--input", "-"], work,
+                    payload={**common, "request_id": "handoff", "expected_revision": 2,
+                             "token": claimed["data"]["token"], "next_owner": "cli-recipient",
+                             "observed_checkpoint": "cp", "ttl_ms": 30000}, cli=True)
+                assert handed["data"]["task"]["owner"] == "cli-recipient"
                 run(kind + "-release", [*prefix, "release", "--input", "-"], work,
-                    payload={**common, "request_id": "release", "expected_revision": 2,
-                             "token": claimed["data"]["token"]}, cli=True)
+                    payload={**common, "actor": "cli-recipient", "request_id": "release", "expected_revision": 3,
+                             "token": handed["data"]["token"]}, cli=True)
                 replay = run(kind + "-replay", [*prefix, "create", "--input", "-"], work,
                              payload=created, cli=True)
                 assert replay["code"] == "REPLAYED" and replay["historical_receipt"]
@@ -163,7 +172,7 @@ def main():
                              work, cli=True)
                 assert status["data"]["tasks"][0]["lease_state"] == "unowned"
                 events = run(kind + "-events", [*prefix, "events"], work, cli=True)
-                assert len(events["data"]["events"]) == 4
+                assert len(events["data"]["events"]) == 5
                 receipt["consumers"].append({"kind": kind, "api": api_result,
                                              "cli_utf8_unforced": "PASS", "cli_exits": [0, 1, 2]})
         receipt["status"] = "PASS"

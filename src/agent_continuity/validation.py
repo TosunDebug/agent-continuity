@@ -118,7 +118,7 @@ def checkpoint(value: object) -> dict:
     return item
 
 
-MUTATIONS = frozenset({"create", "claim", "heartbeat", "checkpoint", "release", "reclaim"})
+MUTATIONS = frozenset({"create", "claim", "heartbeat", "checkpoint", "release", "reclaim", "handoff"})
 READS = frozenset({"status", "events", "export"})
 
 
@@ -190,10 +190,18 @@ def validate_request(operation: str, request: object) -> dict:
             required.add("ttl_ms")
         if operation == "checkpoint":
             required.add("checkpoint")
+        if operation == "handoff":
+            required.update({"next_owner", "observed_checkpoint", "ttl_ms"})
         object_keys(data, required)
         token(data["token"])
         if operation == "checkpoint":
             checkpoint(data["checkpoint"])
+        if operation == "handoff":
+            identifier(data["next_owner"])
+            if data["next_owner"] == data["actor"]:
+                _invalid()
+            if data["observed_checkpoint"] is not None:
+                identifier(data["observed_checkpoint"])
     for key in ("actor", "request_id", "task_id"):
         identifier(data[key])
     digest(data["instruction_digest"])

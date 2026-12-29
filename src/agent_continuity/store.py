@@ -240,7 +240,7 @@ class Ledger:
         if row is None:
             raise ContinuityError("TASK_NOT_FOUND")
         before = _task(row)
-        if operation in ("heartbeat", "checkpoint", "release"):
+        if operation in ("heartbeat", "checkpoint", "release", "handoff"):
             supplied = data["token"]
             if (supplied["store_id"] != meta["store_id"]
                     or supplied["task_id"] != before["task_id"]
@@ -258,7 +258,7 @@ class Ledger:
             raise ContinuityError("COUNTER_EXHAUSTED")
         after = {**before}
         checkpoint = None
-        if operation in ("claim", "reclaim"):
+        if operation in ("claim", "reclaim", "handoff"):
             if operation == "claim" and before["owner"] is not None:
                 raise ContinuityError("LEASE_EXPIRED" if now >= before["expires_ms"] else "LEASE_ACTIVE")
             if operation == "reclaim":
@@ -268,11 +268,12 @@ class Ledger:
                     raise ContinuityError("LEASE_ACTIVE")
                 if not data["preserve_work"]:
                     raise ContinuityError("RECLAIM_ACK_REQUIRED")
-                if data["observed_checkpoint"] != before["checkpoint_id"]:
-                    raise ContinuityError("CHECKPOINT_CHANGED")
+            if operation in ("reclaim", "handoff") and data["observed_checkpoint"] != before["checkpoint_id"]:
+                raise ContinuityError("CHECKPOINT_CHANGED")
             if before["generation"] >= MAX_COUNTER or now > MAX_COUNTER - data["ttl_ms"]:
                 raise ContinuityError("COUNTER_EXHAUSTED")
-            after.update(owner=data["actor"], generation=before["generation"] + 1,
+            after.update(owner=data["next_owner"] if operation == "handoff" else data["actor"],
+                         generation=before["generation"] + 1,
                          expires_ms=now + data["ttl_ms"])
             if before["state"] == "planned":
                 after["state"] = "claimed"

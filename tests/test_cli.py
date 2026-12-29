@@ -69,6 +69,14 @@ class CliTests(unittest.TestCase):
         self.assertTrue(claim["current_lease_validated"])
         self.assertEqual("INVALID_INPUT", self.call("status", {"lease_state": "nonsense"}, expected=2)["code"])
 
+    def test_handoff_cli_exposes_the_named_recipients_token(self):
+        self.call("create", request("create", title="Synthetic task"))
+        owner = self.call("claim", request("claim", expected_revision=0, ttl_ms=30_000))
+        result = self.call("handoff", request("handoff", token=owner["data"]["token"], expected_revision=1,
+                                             ttl_ms=30_000, next_owner="worker-two", observed_checkpoint=None))
+        self.assertEqual("worker-two", result["data"]["token"]["owner"])
+        self.assertEqual([], self.call("status", {"owner": "owner"})["data"]["tasks"])
+
     def test_bad_json_and_private_arguments_never_echo_input(self):
         for raw, code in [
             (b'{"private":"PRIVATE_VALUE",', "INVALID_JSON"),
@@ -144,7 +152,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(1, len(self.call("events")["data"]["events"]))
 
     def test_help_and_version_are_documented_non_json_exceptions(self):
-        for option, expected in [("--help", b"Single-machine cooperative leases"), ("--version", b"0.1.0a2")]:
+        for option, expected in [("--help", b"Single-machine cooperative leases"), ("--version", b"0.1.0a3")]:
             result = subprocess.run([sys.executable, "-m", "agent_continuity", option],
                                     env=self.env, cwd=self.root, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, timeout=20)

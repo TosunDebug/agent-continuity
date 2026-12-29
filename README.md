@@ -13,9 +13,9 @@ $ agent-continuity --store ./example-ledger claim --input claim-worker-two.json
 
 **Alpha coordination core for cooperating processes on one machine.** AgentContinuity records tasks, finite leases, fencing generations, immutable checkpoint declarations and retry receipts in one canonical SQLite database. It does not run agents or control their files.
 
-Distribution: **tosundebug-agent-continuity 0.1.0a1**. Release tag: **v0.1.0-alpha.1**. Python 3.12 or newer is required by the implementation. There are no third-party runtime dependencies.
+Distribution: **tosundebug-agent-continuity**. Python 3.12 or newer is required. There are no third-party runtime dependencies.
 
-This source tree contains the 0.1.0a2 candidate. The first install commands below use the already published 0.1.0a1 tag.
+This source tree contains the 0.1.0a3 candidate. The first install commands below use the published v0.1.0-alpha.2 tag.
 
 [Turkish guide](README.tr.md) · [API and CLI contract](docs/contract.md) · [Storage and recovery boundaries](docs/storage.md)
 
@@ -32,8 +32,8 @@ Replaying the same actor/request key and identical payload returns a **historica
 The package is not on PyPI, and the GitHub release has no wheel attached. Install the tagged source with pip and Git (a virtual environment is recommended):
 
 ~~~sh
-python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.1"
-git clone --depth 1 --branch v0.1.0-alpha.1 https://github.com/TosunDebug/agent-continuity.git
+python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.2"
+git clone --depth 1 --branch v0.1.0-alpha.2 https://github.com/TosunDebug/agent-continuity.git
 cd agent-continuity
 agent-continuity --version
 agent-continuity --store ./example-ledger init
@@ -43,12 +43,6 @@ agent-continuity --store ./example-ledger status
 ~~~
 
 The clone is only needed for the example JSON files. The example digest is a placeholder declaration; replace it with the instruction version your cooperating callers agree to acknowledge. The tool does not calculate or verify that digest against a file.
-
-After the v0.1.0-alpha.2 tag is published, install that version with:
-
-~~~sh
-python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.2"
-~~~
 
 The store directory must not already exist when init runs. Subsequent operations open only an existing store. Input files are explicit UTF-8 JSON. Use --input - for standard input. Operations return one UTF-8 JSON document on stdout; --json is accepted but already the default. Help and version are the documented text exceptions.
 
@@ -74,6 +68,23 @@ print(ledger.execute("export", {"task_id": "example"}))
 ~~~
 
 Always observe the returned revision before the next mutation. An intervening heartbeat can make an earlier checkpoint request stale. Handle ContinuityError.code in Python or the fixed JSON code and process exit code in the CLI.
+
+## Hand off an active task
+
+From a checkout that includes 0.1.0a3, use `handoff` while the current owner's lease is active. Continuing the Python example in the same process, the owner transfers the task and its checkpoint directly to `worker-two`:
+
+~~~python
+current = ledger.execute("status", {"task_id": "example"})["data"]["tasks"][0]
+handoff_request = {
+    **common, "request_id": "handoff-1", "expected_revision": current["revision"],
+    "token": owned["data"]["token"], "next_owner": "worker-two",
+    "observed_checkpoint": current["checkpoint_id"], "ttl_ms": 30000,
+}
+result = ledger.execute("handoff", handoff_request)
+print(result["data"]["token"])
+~~~
+
+The CLI accepts the same request as UTF-8 JSON using `agent-continuity --store ./python-example-ledger handoff --input handoff.json`. Choose the recipient and review the current checkpoint before transferring. Share the returned token with that cooperating recipient, who can then use it with the new revision. The previous owner's token is immediately stale.
 
 In 0.1.0a2, find expired leases through the Python API:
 
@@ -121,7 +132,7 @@ python -m pip install .
 python -m unittest discover -v
 python -m pip install build==1.6.1 setuptools==84.2.1
 python -m build --no-isolation
-python scripts/package_smoke.py --wheel dist/tosundebug_agent_continuity-0.1.0a1-py3-none-any.whl --sdist dist/tosundebug_agent_continuity-0.1.0a1.tar.gz --backend-wheel /path/to/setuptools-84.2.1-py3-none-any.whl
+python scripts/package_smoke.py --wheel dist/tosundebug_agent_continuity-0.1.0a3-py3-none-any.whl --sdist dist/tosundebug_agent_continuity-0.1.0a3.tar.gz --backend-wheel /path/to/setuptools-84.2.1-py3-none-any.whl
 ~~~
 
 The package smoke script creates independent temporary virtual environments, installs the artifacts offline and executes public API/CLI consumers outside the source tree. It does not publish anything. See [CONTRIBUTING.md](CONTRIBUTING.md) for the remaining constraints.
