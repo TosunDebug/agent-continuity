@@ -313,9 +313,25 @@ class Ledger:
                 more = False
             else:
                 limit = data.get("limit", 50)
-                rows = connection.execute(
-                    "SELECT * FROM tasks WHERE task_id>? ORDER BY task_id LIMIT ?",
-                    (data.get("after_task_id", ""), limit + 1)).fetchall()
+                query = "SELECT * FROM tasks WHERE task_id>?"
+                parameters = [data.get("after_task_id", "")]
+                for field in ("owner", "state"):
+                    if field in data:
+                        query += f" AND {field}=?"
+                        parameters.append(data[field])
+                if "lease_state" in data:
+                    lease_state = data["lease_state"]
+                    if lease_state == "unowned":
+                        query += " AND owner IS NULL"
+                    elif lease_state == "clock_unknown":
+                        query += " AND owner IS NOT NULL" if clock["state"] == "clock_unknown" else " AND 0"
+                    elif clock["state"] == "clock_unknown":
+                        query += " AND 0"
+                    else:
+                        query += " AND owner IS NOT NULL AND expires_ms " + ("<=" if lease_state == "expired" else ">") + " ?"
+                        parameters.append(clock["observed_at_ms"])
+                rows = connection.execute(query + " ORDER BY task_id LIMIT ?",
+                                          (*parameters, limit + 1)).fetchall()
                 more = len(rows) > limit
                 rows = rows[:limit]
             tasks = [_task(row) for row in rows]

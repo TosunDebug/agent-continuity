@@ -15,6 +15,8 @@ $ agent-continuity --store ./example-ledger claim --input claim-worker-two.json
 
 Distribution: **tosundebug-agent-continuity 0.1.0a1**. Release tag: **v0.1.0-alpha.1**. Python 3.12 or newer is required by the implementation. There are no third-party runtime dependencies.
 
+This source tree contains the 0.1.0a2 candidate. The first install commands below use the already published 0.1.0a1 tag.
+
 [Turkish guide](README.tr.md) · [API and CLI contract](docs/contract.md) · [Storage and recovery boundaries](docs/storage.md)
 
 ## What the core guarantees
@@ -42,6 +44,12 @@ agent-continuity --store ./example-ledger status
 
 The clone is only needed for the example JSON files. The example digest is a placeholder declaration; replace it with the instruction version your cooperating callers agree to acknowledge. The tool does not calculate or verify that digest against a file.
 
+After the v0.1.0-alpha.2 tag is published, install that version with:
+
+~~~sh
+python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.2"
+~~~
+
 The store directory must not already exist when init runs. Subsequent operations open only an existing store. Input files are explicit UTF-8 JSON. Use --input - for standard input. Operations return one UTF-8 JSON document on stdout; --json is accepted but already the default. Help and version are the documented text exceptions.
 
 ~~~python
@@ -66,6 +74,24 @@ print(ledger.execute("export", {"task_id": "example"}))
 ~~~
 
 Always observe the returned revision before the next mutation. An intervening heartbeat can make an earlier checkpoint request stale. Handle ContinuityError.code in Python or the fixed JSON code and process exit code in the CLI.
+
+In 0.1.0a2, find expired leases through the Python API:
+
+~~~python
+from agent_continuity import Ledger
+ledger = Ledger("./example-ledger")
+expired = ledger.execute("status", {"owner": "worker-one", "state": "claimed",
+                                    "lease_state": "expired", "limit": 50})
+print(expired["data"])
+~~~
+
+The equivalent CLI accepts JSON on standard input:
+
+~~~sh
+python -c "import json; print(json.dumps({'lease_state':'expired','limit':50}))" | agent-continuity --store ./example-ledger status --input -
+~~~
+
+The exact owner, state and lease_state filters are optional and apply before cursor pagination. Lease states are unowned, active, expired and clock_unknown. Each read uses a single observed clock, with expiry inclusive at its deadline. A clock rollback makes owned leases clock_unknown and unowned tasks remain unowned. Owner is a declaration and does not establish an active lease. Across separate pages time and task state can change; results are not a snapshot across calls.
 
 | Exit | Meaning |
 |---|---|

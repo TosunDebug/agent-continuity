@@ -19,7 +19,7 @@ from agent_continuity import Ledger, initialize_store
 module=Path(agent_continuity.__file__).resolve()
 assert module.is_relative_to(Path(sys.prefix).resolve()), "checkout import"
 meta=importlib.metadata.metadata("tosundebug-agent-continuity")
-assert meta["Name"]=="tosundebug-agent-continuity" and meta["Version"]=="0.1.0a1"
+assert meta["Name"]=="tosundebug-agent-continuity" and meta["Version"]=="0.1.0a2"
 assert not meta.get_all("Requires-Dist"), "unexpected runtime dependency"
 expected=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 import hashlib
@@ -134,6 +134,10 @@ def main():
                 claimed = run(kind + "-claim", [*prefix, "claim", "--input", "-"], work,
                               payload={**common, "request_id": "claim",
                                        "expected_revision": 0, "ttl_ms": 30000}, cli=True)
+                filtered = run(kind + "-filtered-status", [*prefix, "status", "--input", "-"], work,
+                               payload={"owner": "cli-user", "state": "claimed", "lease_state": "active"},
+                               cli=True)
+                assert [item["task_id"] for item in filtered["data"]["tasks"]] == ["cli-task"]
                 cp = {"checkpoint_id": "cp", "summary": "Package checkpoint", "next_action": "Review"}
                 run(kind + "-checkpoint", [*prefix, "checkpoint", "--input", "-"], work,
                     payload={**common, "request_id": "cp", "expected_revision": 1,

@@ -67,7 +67,7 @@ New mutations are rejected with CLOCK_ROLLBACK when the sampled clock is behind 
 
 ## Reads and pagination
 
-status accepts either task_id or a list cursor after_task_id and limit. Default limit is 50, maximum 100. Tasks are sorted by task_id; has_more and next_after_task_id support bounded iteration. A named missing task is TASK_NOT_FOUND.
+status accepts either task_id or a list cursor after_task_id and limit. The list optionally accepts exact owner, state and lease_state filters. Supported states are planned, claimed and in_progress. Lease states are unowned, active, expired and clock_unknown. The filter and returned lease_state use the same transaction's sampled clock, with expiry inclusive at the deadline. During clock_unknown, owned tasks are clock_unknown and unowned tasks stay unowned. Filters apply before cursor pagination, and owner is a declared actor, not proof of an active lease. A task_id cannot be combined with list filters. Default limit is 50, maximum 100. Tasks are sorted by task_id; has_more and next_after_task_id support bounded iteration. Separate pages are separate reads, so concurrent writes or clock changes can change the result set. A named missing task is TASK_NOT_FOUND.
 
 events accepts optional task_id, after_seq and limit, ordered by the global sequence. Default after_seq is 0; default/maximum limit is 50/100. has_more and next_after_seq identify the next page. Each event contains operation, caller/request/task, before_revision/owner/generation, operation time, after state and the caller request. No API edits or deletes prior events/checkpoints/receipts.
 

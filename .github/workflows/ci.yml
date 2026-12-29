@@ -39,4 +39,4 @@ jobs:
           python -c "from pathlib import Path; Path('.tmp/backend').mkdir(parents=True)"
           python -m pip download --no-deps --only-binary=:all: --dest .tmp/backend setuptools==84.2.1
       - name: Consume both artifacts outside checkout
-        run: python scripts/package_smoke.py --wheel dist/tosundebug_agent_continuity-0.1.0a1-py3-none-any.whl --sdist dist/tosundebug_agent_continuity-0.1.0a1.tar.gz --backend-wheel .tmp/backend/setuptools-84.2.1-py3-none-any.whl --output .tmp/consumer-evidence
+        run: python -c "import glob, subprocess, sys; w=glob.glob('dist/*.whl'); s=glob.glob('dist/*.tar.gz'); assert len(w)==1 and len(s)==1, 'Expected exactly one wheel and one sdist'; subprocess.run([sys.executable, 'scripts/package_smoke.py', '--wheel', w[0], '--sdist', s[0], '--backend-wheel', '.tmp/backend/setuptools-84.2.1-py3-none-any.whl', '--output', '.tmp/consumer-evidence'], check=True)"
