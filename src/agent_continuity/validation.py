@@ -136,8 +136,14 @@ def validate_request(operation: str, request: object) -> dict:
     data = json.loads(encoded)
     if operation in READS:
         if operation == "status":
-            object_keys(data, set(), {"task_id", "after_task_id", "limit"})
-            if "task_id" in data and ("after_task_id" in data or "limit" in data):
+            object_keys(data, set(), {"task_id", "after_task_id", "limit", "owner", "state", "lease_state"})
+            if "task_id" in data and any(k in data for k in ("after_task_id", "limit", "owner", "state", "lease_state")):
+                _invalid()
+            if "owner" in data:
+                identifier(data["owner"])
+            if "state" in data and data["state"] not in ("planned", "claimed", "in_progress"):
+                _invalid()
+            if "lease_state" in data and data["lease_state"] not in ("unowned", "active", "expired", "clock_unknown"):
                 _invalid()
             for key in ("task_id", "after_task_id"):
                 if key in data:

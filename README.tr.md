@@ -1,5 +1,7 @@
 # AgentContinuity
 
+0.1.0a2 kaynak sürümünde durum sorgusu sahip, iş durumu ve kira durumuna göre filtrelenebilir. Filtreler sayfalamadan önce uygulanır.
+
 [![CI](https://github.com/TosunDebug/agent-continuity/actions/workflows/ci.yml/badge.svg)](https://github.com/TosunDebug/agent-continuity/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Birinin elinde olan görevi aynı protokolü kullanan ikinci bir sürecin almasını engelleyin. [İlk kullanım adımlarından](#kurulum-ve-ilk-kullanım) sonra, 30 saniyelik örnek kira süresi içinde:
@@ -31,6 +33,30 @@ agent-continuity --store ./example-ledger create --input examples/create.json
 agent-continuity --store ./example-ledger claim --input examples/claim.json
 agent-continuity --store ./example-ledger status
 ~~~
+
+v0.1.0-alpha.2 etiketi yayımlandıktan sonra bu sürümü kurmak için:
+
+~~~sh
+python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.2"
+~~~
+
+0.1.0a2 sürümünde süresi dolmuş kiraları Python API ile bulun:
+
+~~~python
+from agent_continuity import Ledger
+ledger = Ledger("./example-ledger")
+expired = ledger.execute("status", {"owner": "worker-one", "state": "claimed",
+                                    "lease_state": "expired", "limit": 50})
+print(expired["data"])
+~~~
+
+Aynı filtreyi komut satırında standart girdiden kullanın:
+
+~~~sh
+python -c "import json; print(json.dumps({'lease_state':'expired','limit':50}))" | agent-continuity --store ./example-ledger status --input -
+~~~
+
+Kira durumları unowned, active, expired ve clock_unknown değerleridir. Her okumada tek bir saat gözlemi kullanılır. Süre sonu anı expired sayılır. Saat geri giderse sahipli görevler clock_unknown, sahipsiz görevler unowned kalır. Sahip beyanı aktif kira kanıtı değildir. Ayrı sayfa çağrıları arasında zaman ve görevler değişebilir, sayfalar ortak bir anlık görüntü değildir.
 
 ## Davranış
 

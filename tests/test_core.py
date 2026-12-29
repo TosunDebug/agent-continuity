@@ -10,6 +10,74 @@ from tests.support import DIGEST, StoreCase, request, sha
 
 
 class CoreTests(StoreCase):
+    def test_status_lease_filter_uses_one_clock_before_pagination(self):
+        for name in ("a", "b", "c", "d"):
+            self.ledger.execute("create", request("create-" + name, task_id=name, title=name))
+        for name, actor, ttl in (("a", "alice", 1000), ("b", "bob", 2000),
+                                 ("c", "alice", 1000)):
+            self.ledger.execute("claim", request("claim-" + name, task_id=name, actor=actor,
+                                               expected_revision=0, ttl_ms=ttl))
+        before = sha(self.database)
+        self.now += 1000
+        full = self.ledger.execute("status")["data"]["tasks"]
+        self.assertEqual(["expired", "active", "expired", "unowned"],
+                         [t["lease_state"] for t in full])
+        with patch("agent_continuity.store.utc_now_ms", side_effect=[self.now, self.now + 50_000]) as clock:
+            first = self.ledger.execute("status", {"lease_state": "expired", "owner": "alice",
+                                                   "state": "claimed", "limit": 1})
+        clock.assert_called_once_with()
+        page = first["data"]
+        self.assertEqual([full[0]], page["tasks"])
+        self.assertTrue(page["has_more"])
+        self.assertEqual("a", page["next_after_task_id"])
+        second = self.ledger.execute("status", {"lease_state": "expired", "owner": "alice",
+                                                "state": "claimed", "limit": 1,
+                                                "after_task_id": page["next_after_task_id"]})["data"]
+        self.assertEqual([full[2]], second["tasks"])
+        self.assertFalse(second["has_more"])
+        for state in ("active", "unowned", "clock_unknown"):
+            filtered = self.ledger.execute("status", {"lease_state": state})["data"]["tasks"]
+            self.assertEqual([t for t in full if t["lease_state"] == state], filtered)
+        self.now -= 1001
+        full_rollback = self.ledger.execute("status")["data"]["tasks"]
+        self.assertEqual(["clock_unknown", "clock_unknown", "clock_unknown", "unowned"],
+                         [t["lease_state"] for t in full_rollback])
+        for state in ("active", "expired", "unowned", "clock_unknown"):
+            filtered = self.ledger.execute("status", {"lease_state": state})["data"]["tasks"]
+            self.assertEqual([t for t in full_rollback if t["lease_state"] == state], filtered)
+        self.assertEqual(before, sha(self.database))
+        for invalid in ("owned", "", None, ["active"], True):
+            self.error("INVALID_INPUT", "status", {"lease_state": invalid})
+        self.error("INVALID_INPUT", "status", {"task_id": "a", "lease_state": "active"})
+
+    def test_status_filters_before_cursor_pagination(self):
+        for name in ("a", "b", "c", "d"):
+            self.ledger.execute("create", request("create-" + name, task_id=name, title=name))
+        for name, actor in (("a", "alice"), ("b", "bob"), ("c", "alice")):
+            self.ledger.execute("claim", request("claim-" + name, task_id=name, actor=actor,
+                                               expected_revision=0, ttl_ms=10_000))
+        before = sha(self.database)
+        first = self.ledger.execute("status", {"owner": "alice", "state": "claimed", "limit": 1})["data"]
+        self.assertEqual(["a"], [t["task_id"] for t in first["tasks"]])
+        self.assertTrue(first["has_more"])
+        self.assertEqual("a", first["next_after_task_id"])
+        second = self.ledger.execute("status", {"owner": "alice", "state": "claimed",
+                                                 "limit": 1, "after_task_id": "a"})["data"]
+        self.assertEqual(["c"], [t["task_id"] for t in second["tasks"]])
+        self.assertFalse(second["has_more"])
+        planned = self.ledger.execute("status", {"state": "planned"})["data"]
+        self.assertEqual(["d"], [t["task_id"] for t in planned["tasks"]])
+        self.assertEqual([], self.ledger.execute("status", {"owner": "nobody"})["data"]["tasks"])
+        self.now += 10_001
+        expired = self.ledger.execute("status", {"owner": "alice", "limit": 1})["data"]["tasks"][0]
+        self.assertEqual("expired", expired["lease_state"])
+        self.assertEqual(4, len(self.ledger.execute("status")["data"]["tasks"]))
+        self.assertEqual(before, sha(self.database))
+        self.error("INVALID_INPUT", "status", {"state": "expired"})
+        self.error("INVALID_INPUT", "status", {"owner": None})
+        self.error("INVALID_INPUT", "status", {"state": ["claimed"]})
+        self.error("INVALID_INPUT", "status", {"task_id": "a", "owner": "alice"})
+
     def test_initialization_is_exclusive_and_uses_one_database(self):
         self.assertEqual(str(uuid.UUID(self.initial["data"]["store_id"])),
                          self.initial["data"]["store_id"])

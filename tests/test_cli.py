@@ -57,6 +57,18 @@ class CliTests(unittest.TestCase):
         self.assertEqual(4, len(self.call("events")["data"]["events"]))
         self.assertEqual("INVALID_INPUT", self.call("claim", {}, expected=2)["code"])
 
+    def test_status_lease_filter_via_cli(self):
+        self.call("create", request("create", title="Filter a task"))
+        unowned = self.call("status", {"lease_state": "unowned"})["data"]["tasks"]
+        self.assertEqual(["task"], [task["task_id"] for task in unowned])
+        claim = self.call("claim", request("claim", expected_revision=0, ttl_ms=30_000))
+        active = self.call("status", {"owner": "owner", "state": "claimed",
+                                      "lease_state": "active", "limit": 1})["data"]["tasks"]
+        self.assertEqual(["task"], [task["task_id"] for task in active])
+        self.assertEqual([], self.call("status", {"lease_state": "expired"})["data"]["tasks"])
+        self.assertTrue(claim["current_lease_validated"])
+        self.assertEqual("INVALID_INPUT", self.call("status", {"lease_state": "nonsense"}, expected=2)["code"])
+
     def test_bad_json_and_private_arguments_never_echo_input(self):
         for raw, code in [
             (b'{"private":"PRIVATE_VALUE",', "INVALID_JSON"),
@@ -132,7 +144,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(1, len(self.call("events")["data"]["events"]))
 
     def test_help_and_version_are_documented_non_json_exceptions(self):
-        for option, expected in [("--help", b"Single-machine cooperative leases"), ("--version", b"0.1.0a1")]:
+        for option, expected in [("--help", b"Single-machine cooperative leases"), ("--version", b"0.1.0a2")]:
             result = subprocess.run([sys.executable, "-m", "agent_continuity", option],
                                     env=self.env, cwd=self.root, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, timeout=20)
