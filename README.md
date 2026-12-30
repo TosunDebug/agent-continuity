@@ -15,7 +15,7 @@ $ agent-continuity --store ./example-ledger claim --input claim-worker-two.json
 
 Distribution: **tosundebug-agent-continuity**. Python 3.12 or newer is required. There are no third-party runtime dependencies.
 
-This source tree contains the 0.1.0a3 candidate. The first install commands below use the published v0.1.0-alpha.2 tag.
+The install commands below use the published v0.1.0-alpha.3 tag.
 
 [Turkish guide](README.tr.md) · [API and CLI contract](docs/contract.md) · [Storage and recovery boundaries](docs/storage.md)
 
@@ -32,8 +32,8 @@ Replaying the same actor/request key and identical payload returns a **historica
 The package is not on PyPI, and the GitHub release has no wheel attached. Install the tagged source with pip and Git (a virtual environment is recommended):
 
 ~~~sh
-python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.2"
-git clone --depth 1 --branch v0.1.0-alpha.2 https://github.com/TosunDebug/agent-continuity.git
+python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.3"
+git clone --depth 1 --branch v0.1.0-alpha.3 https://github.com/TosunDebug/agent-continuity.git
 cd agent-continuity
 agent-continuity --version
 agent-continuity --store ./example-ledger init
@@ -136,3 +136,7 @@ python scripts/package_smoke.py --wheel dist/tosundebug_agent_continuity-0.1.0a3
 ~~~
 
 The package smoke script creates independent temporary virtual environments, installs the artifacts offline and executes public API/CLI consumers outside the source tree. It does not publish anything. See [CONTRIBUTING.md](CONTRIBUTING.md) for the remaining constraints.
+
+## Paid companion
+
+[Handoff Timeline](https://tools.webboss.com.tr/tools/handoff-timeline) is a separate paid product. See which files and lines your branches and git worktrees will collide on, and the order to merge them. Sales are not open yet. This repository stays free under the MIT license.

@@ -13,7 +13,7 @@ $ agent-continuity --store ./example-ledger claim --input claim-worker-two.json
 
 **Tek makinede birlikte çalışan süreçler için alfa koordinasyon çekirdeği.** Görevleri, süreli sahipliği, nesil tabanlı yazma kontrolünü, değiştirilmeyen kontrol noktası beyanlarını ve tekrar isteği kayıtlarını tek SQLite veritabanında tutar.
 
-Python dağıtım adı **tosundebug-agent-continuity**. Uygulama Python 3.12 veya üstünü gerektirir. Üçüncü taraf çalışma zamanı bağımlılığı yoktur. Bu kaynak ağacı 0.1.0a3 adayını içerir. İlk kurulum adımları yayımlanmış v0.1.0-alpha.2 etiketini kullanır.
+Python dağıtım adı **tosundebug-agent-continuity**. Uygulama Python 3.12 veya üstünü gerektirir. Üçüncü taraf çalışma zamanı bağımlılığı yoktur. Kurulum adımları yayımlanmış v0.1.0-alpha.3 etiketini kullanır.
 
 [İngilizce kullanım örnekleri](README.md) · [API/CLI sözleşmesi](docs/contract.md) · [Depolama sınırları](docs/storage.md)
 
@@ -22,8 +22,8 @@ Python dağıtım adı **tosundebug-agent-continuity**. Uygulama Python 3.12 vey
 Paket PyPI'de yok ve GitHub sürümüne wheel eklenmedi. Etiketli kaynağı pip ve Git ile kurun (sanal ortam önerilir). Klon yalnız örnek JSON dosyaları için gerekir.
 
 ~~~sh
-python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.2"
-git clone --depth 1 --branch v0.1.0-alpha.2 https://github.com/TosunDebug/agent-continuity.git
+python -m pip install "git+https://github.com/TosunDebug/agent-continuity@v0.1.0-alpha.3"
+git clone --depth 1 --branch v0.1.0-alpha.3 https://github.com/TosunDebug/agent-continuity.git
 cd agent-continuity
 agent-continuity --version
 agent-continuity --store ./example-ledger init
@@ -106,3 +106,7 @@ Aynı sahip/istek anahtarının aynı içerikle tekrarı geçmiş makbuzunu dön
 İlk dilim yalnız planned, claimed ve in_progress durumlarını içerir. Tamamlandı/insan onayı iş akışı, bağımlılık yönetimi, Git temizliği, MCP/UI veya gerçek ajan yönetimi içermez.
 
 Yerel alfa doğrulama ortamı Windows 11 / Python 3.12.10 / SQLite 3.49.1'dir. Depodaki Linux/Windows ve Python 3.12/3.15 CI matrisi hedef test kapsamıdır; çalışmış yayın kanıtı olmadan platform desteği iddiası değildir.
+
+## Ücretli tamamlayıcı
+
+[Handoff Timeline](https://tools.webboss.com.tr/tr/tools/handoff-timeline) bu projeden ayrı, ücretli bir üründür. Dalların ve git worktree’lerinin hangi dosya ve satırda çakışacağını, hangi sırayla birleşeceğini gör. Satış henüz açılmadı. Bu depo ücretsiz ve MIT lisanslı kalır.
